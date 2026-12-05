@@ -40,6 +40,12 @@ module.exports = {
         vectorSize: 1536,
         baseUrl: 'https://api.openai.com/v1/embeddings',
       },
+      // Runs the same BGE model in-process via ONNX (@xenova/transformers).
+      // Same 384-dim space as the HuggingFace provider, so existing indexes stay valid.
+      local: {
+        model: process.env.EMBEDDING_MODEL || 'Xenova/bge-small-en-v1.5',
+        vectorSize: 384,
+      },
     },
   },
 
@@ -122,13 +128,15 @@ module.exports = {
     maxInputChars: 4000,
   },
 
-  // --- LLM (Mistral AI) ---
+  // --- LLM (any OpenAI-compatible chat-completions endpoint; Mistral by default) ---
+  // Override with LLM_BASE_URL + LLM_API_KEY to point at OpenAI, Anthropic's
+  // compatibility endpoint, OpenRouter, etc. without touching code.
   llm: {
     model: process.env.LLM_MODEL || 'mistral-small-latest',
-    apiKey: process.env.MISTRAL_API_KEY,
+    apiKey: process.env.LLM_API_KEY || process.env.MISTRAL_API_KEY,
     temperature: 0.1, // low = deterministic, prevents creative hallucinations
     timeoutMs: 30_000,
-    baseUrl: 'https://api.mistral.ai/v1/chat/completions',
+    baseUrl: process.env.LLM_BASE_URL || 'https://api.mistral.ai/v1/chat/completions',
 
     // Retry on 5xx / rate limits — free tier models can be briefly unavailable
     maxRetries: 2,

@@ -93,9 +93,11 @@ async function embedTexts(texts, options = {}) {
       return embedWithHuggingFace(texts, options);
     case 'openai':
       return embedWithOpenAI(texts);
+    case 'local':
+      return embedLocally(texts);
     default:
       throw new Error(
-        `Unknown embedding provider: "${provider}". Set EMBEDDING_PROVIDER=huggingface or openai in .env`,
+        `Unknown embedding provider: "${provider}". Set EMBEDDING_PROVIDER=local, huggingface or openai in .env`,
       );
   }
 }
@@ -199,6 +201,45 @@ async function embedWithHuggingFace(texts, options = {}) {
     `HuggingFace failed after ${RETRY_ATTEMPTS} attempts: ${describeError(lastError)}`,
   );
   throw lastError;
+}
+
+
+// ---------------------------------------------------------------------------
+// Local provider (in-process ONNX via @xenova/transformers)
+// ---------------------------------------------------------------------------
+
+let localPipelinePromise = null;
+
+/**
+ * Lazily loads the feature-extraction pipeline once per process. The first call
+ * downloads the ONNX weights (~30 MB) into the transformers cache; later calls reuse them.
+ */
+async function getLocalPipeline() {
+  if (!localPipelinePromise) {
+    const { model } = config.embeddings.providers.local;
+    logStep('EMBED', `Loading local embedding model ${model} (first load downloads weights)`);
+    localPipelinePromise = import('@xenova/transformers').then(({ pipeline }) =>
+      pipeline('feature-extraction', model, { quantized: true }),
+    );
+    localPipelinePromise.catch(() => {
+      localPipelinePromise = null;
+    });
+  }
+  return localPipelinePromise;
+}
+
+async function embedLocally(texts) {
+  const extractor = await getLocalPipeline();
+  const t0 = Date.now();
+  const vectors = [];
+  for (const text of texts) {
+    // BGE: mean pooling + L2 normalisation, matching the HuggingFace endpoint output.
+    const output = await extractor(text, { pooling: 'mean', normalize: true });
+    vectors.push(Array.from(output.data));
+  }
+  logStep('EMBED', `Local embeddings: ${texts.length} text(s) in ${Date.now() - t0} ms`);
+  validateVectors(vectors, texts.length);
+  return vectors;
 }
 
 // ---------------------------------------------------------------------------
