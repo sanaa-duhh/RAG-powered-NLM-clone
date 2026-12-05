@@ -49,6 +49,7 @@ function getClient() {
 
   _client = new QdrantClient({
     url: process.env.QDRANT_URL,
+    checkCompatibility: false,
     // apiKey is optional — omit if undefined so the client doesn't send a blank header
     ...(process.env.QDRANT_API_KEY ? { apiKey: process.env.QDRANT_API_KEY } : {}),
   });
