@@ -124,7 +124,7 @@ async function callJudge(originalQuestion, rewrittenQuery, chunks) {
     config.llm.baseUrl,
     {
       model: config.llm.model,
-      temperature,
+      temperature: config.llm.temperature === undefined ? undefined : temperature,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },

@@ -134,7 +134,10 @@ module.exports = {
   llm: {
     model: process.env.LLM_MODEL || 'mistral-small-latest',
     apiKey: process.env.LLM_API_KEY || process.env.MISTRAL_API_KEY,
-    temperature: 0.1, // low = deterministic, prevents creative hallucinations
+    // Low temperature keeps generation deterministic. Some providers (e.g. the
+    // OpenAI gpt-6 family) only accept the default temperature; set
+    // LLM_TEMPERATURE=default to omit the parameter everywhere.
+    temperature: process.env.LLM_TEMPERATURE === 'default' ? undefined : 0.1,
     timeoutMs: 30_000,
     baseUrl: process.env.LLM_BASE_URL || 'https://api.mistral.ai/v1/chat/completions',
 

@@ -72,7 +72,7 @@ async function generateDocumentSummary(chunks, filename) {
       config.llm.baseUrl,
       {
         model: config.llm.model,
-        temperature: 0.1,
+        temperature: config.llm.temperature === undefined ? undefined : 0.1,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: `Document: ${filename}\n\n${inputText}` },

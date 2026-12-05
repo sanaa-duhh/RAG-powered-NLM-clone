@@ -89,7 +89,7 @@ async function rewriteQuery(question) {
       baseUrl,
       {
         model,
-        temperature: REWRITE_TEMPERATURE,
+        temperature: config.llm.temperature === undefined ? undefined : REWRITE_TEMPERATURE,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: question },
