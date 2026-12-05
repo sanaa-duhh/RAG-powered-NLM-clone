@@ -385,10 +385,6 @@ function jaccardSimilarity(a, b) {
   return intersection / union;
 }
 
-function tokenize(text) {
-  return text.toLowerCase().split(/\s+/).filter(Boolean);
-}
-
 // ---------------------------------------------------------------------------
 // Context budgeting
 // ---------------------------------------------------------------------------
